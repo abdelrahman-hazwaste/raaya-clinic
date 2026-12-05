@@ -1,0 +1,1 @@
+Raaya clinic app (static).
