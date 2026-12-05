@@ -7,7 +7,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const money=n=>(Math.round(n*100)/100).toLocaleString('ar-EG')+' ';
 let db=load();
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.patients)return x}catch(e){}
- return {clinic:{name:'عيادتي الخاصة',doctor:'',phone:'',address:'',currency:'ر.س'},patients:[],appts:[],queue:{date:today(),last:0,items:[]},invoices:[]}}
+ return {clinic:{name:'عيادة الدكتور عاصم',doctor:'',phone:'',address:'',currency:'ر.س'},patients:[],appts:[],queue:{date:today(),last:0,items:[]},invoices:[]}}
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 function q(){if(db.queue.date!==today()){db.queue={date:today(),last:0,items:[]};save()}return db.queue}
 const cur=()=>db.clinic.currency||'';
@@ -149,7 +149,7 @@ function more(){const t=today(),m=t.slice(0,7);
  <div class="card"><button class="btn" onclick="exportDb()">📤 تصدير نسخة (ملف)</button> <button class="btn alt" onclick="document.getElementById('imp').click()">📥 استرجاع من ملف</button><input id="imp" type="file" accept=".json" class="hide" onchange="importDb(this)">
  <div class="sub" style="margin-top:8px">آخر نسخة: ${db.lastBackup||'لم تؤخذ بعد'}</div></div>
  <div class="card"><button class="btn alt" onclick="demo()">تحميل بيانات تجريبية وهمية</button> <button class="btn red" onclick="wipe()">مسح كل البيانات</button></div>
- <div class="sub" style="text-align:center">رعاية · نسخة تجريبية · ليست بديلاً عن نظام طبي معتمد</div>`}
+ <div class="sub" style="text-align:center">عيادة الدكتور عاصم · نسخة تجريبية · ليست بديلاً عن نظام طبي معتمد</div>`}
 function saveClinic(){Object.assign(db.clinic,{name:val('c_n')||'العيادة',doctor:val('c_d'),phone:val('c_p'),address:val('c_a'),currency:val('c_c')});save();render();alert('تم الحفظ')}
 function exportDb(){db.lastBackup=new Date().toLocaleString('ar-EG');save();const b=new Blob([JSON.stringify(db)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='raaya-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();render()}
 function importDb(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.patients)throw 0;if(!confirm('سيتم استبدال البيانات الحالية. متأكد؟'))return;db=x;save();render()}catch(e){alert('الملف غير صالح')}};r.readAsText(f)}
@@ -160,7 +160,7 @@ function demo(){if(db.patients.length&&!confirm('ستضاف بيانات وهم�
  db.patients.push(a,b);db.appts.push({id:uid(),pid:a.id,date:t,time:'10:30',reason:'متابعة',status:'منتظر'},{id:uid(),pid:b.id,date:t,time:'11:15',reason:'كشف',status:'منتظر'});
  db.invoices.push({id:uid(),pid:a.id,desc:'كشف',date:t,amount:150,pays:[{amt:100,date:t}]});q().last=0;save();render()}
 // ===== v2 additions (Egypt) =====
-db.expenses=db.expenses||[];
+db.expenses=db.expenses||[];if(db.clinic.name==='عيادتي الخاصة'||db.clinic.name==='رعاية'){db.clinic.name='عيادة الدكتور عاصم';save()}
 const DEF_TPL='مرحباً {الاسم}، تذكير بموعدك في {العيادة} يوم {التاريخ} الساعة {الوقت}. لو مش هتقدر تحضر من فضلك بلغنا. شكراً.';
 const DEF_FU='مرحباً {الاسم}، موعد المتابعة مع {العيادة} بتاريخ {التاريخ}. لحجز الموعد رد على الرسالة دي. سلامتك.';
 function waNum(p){let d=(p||'').replace(/[^\d]/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d=(db.clinic.cc||'20')+d.slice(1);return d}
@@ -188,6 +188,7 @@ function home(){
  const oldBk=db.patients.length&&(!db.lastBackupTs||Date.now()-db.lastBackupTs>7*864e5);
  return `${oldBk?'<div class="warn">💾 لم تأخذ نسخة احتياطية منذ أكثر من أسبوع. <a href="#" onclick="nav(\'more\');return false">خذ نسخة الآن</a></div>':''}
  <div class="grid"><div class="stat"><b>${db.patients.length}</b>مريض</div><div class="stat"><b>${a.length}</b>مواعيد اليوم</div><div class="stat"><b>${w}</b>في الانتظار</div><div class="stat"><b>${money(debt)}</b>مستحق ${cur()}</div></div>
+ ${visitStats()}
  ${rem.length?`<h2>📲 ذكّر مرضى بكرة (${rem.length})</h2>${rem.map(x=>`<div class="card"><div class="row"><b>${esc(pname(x.pid))}</b><span class="tag">${tAr(x.time)}</span></div><button class="btn sm" style="margin-top:6px" onclick="remind('${x.id}')">إرسال تذكير واتساب</button></div>`).join('')}`:''}
  ${fu.length?`<h2>🔁 متابعات مطلوبة (${fu.length})</h2>${fu.map(fuCard).join('')}`:''}
  <h2>مواعيد اليوم</h2>${a.map(x=>`<div class="card item" onclick="openPatient('${x.pid}')"><div class="row"><b>${esc(pname(x.pid))}</b><span class="tag">${tAr(x.time)}</span></div><div class="sub">${esc(x.reason)}</div></div>`).join('')||'<div class="card sub">لا مواعيد اليوم.</div>'}
@@ -199,6 +200,23 @@ function appts(){const t=today();
  <div class="sub">${a.date===t?'اليوم':dAr(a.date)} · ${tAr(a.time)} · ${esc(a.reason)}</div>
  ${a.status==='منتظر'?`<div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn sm" onclick="remind('${a.id}')">📲 ${a.reminded?'تذكير مرة أخرى':'تذكير واتساب'}</button><button class="btn sm alt" onclick="setAppt('${a.id}','تم')">تم</button><button class="btn sm red" onclick="setAppt('${a.id}','ملغي')">إلغاء</button><button class="btn sm alt" onclick="addQueue('${a.pid}')">للدور</button></div>${a.reminded?'<div class="sub">✓ أُرسل تذكير</div>':''}`:''}</div>`;
  return `<h2>القادمة</h2>${up.map(c).join('')||'<div class="card sub">لا مواعيد قادمة.</div>'}<h2>السابقة</h2>${past.map(c).join('')||'<div class="card sub">-</div>'}<button class="btn fab" onclick="apptForm()">+ موعد</button>`}
+
+let statMode='d';
+function vcount(a,b){return db.patients.reduce((n,p)=>n+p.visits.filter(v=>v.date>=a&&v.date<=b).length,0)}
+function wkStart(d){const x=new Date(d+'T12:00:00');return addDays(d,-((x.getDay()+1)%7))}
+function visitStats(){const t=today(),ws=wkStart(t),ms=t.slice(0,7)+'-01';
+ const tot={d:vcount(t,t),w:vcount(ws,addDays(ws,6)),m:vcount(ms,t.slice(0,7)+'-31')};
+ let bars=[];
+ if(statMode==='d')for(let i=6;i>=0;i--){const d=addDays(t,-i);bars.push([new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'short'}),vcount(d,d)])}
+ else if(statMode==='w')for(let i=5;i>=0;i--){const a=addDays(ws,-7*i);bars.push([new Date(a+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'numeric'}),vcount(a,addDays(a,6))])}
+ else for(let i=5;i>=0;i--){const x=new Date(t+'T12:00:00');x.setDate(1);x.setMonth(x.getMonth()-i);const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');bars.push([x.toLocaleDateString('ar-EG',{month:'short'}),vcount(k+'-01',k+'-31')])}
+ const mx=Math.max(1,...bars.map(b=>b[1]));
+ const lbl={d:'اليوم',w:'هذا الأسبوع (من السبت)',m:'هذا الشهر'}[statMode];
+ return `<div class="card"><b>📊 الزيارات</b>
+ <div class="seg" style="margin-top:8px"><button class="${statMode==='d'?'on':''}" onclick="statMode='d';render()">يومي</button><button class="${statMode==='w'?'on':''}" onclick="statMode='w';render()">أسبوعي</button><button class="${statMode==='m'?'on':''}" onclick="statMode='m';render()">شهري</button></div>
+ <div class="row"><span class="sub">${lbl}</span><b style="font-size:26px;color:var(--g)">${tot[statMode].toLocaleString('ar-EG')}</b></div>
+ <div class="sub">اليوم ${tot.d.toLocaleString('ar-EG')} · الأسبوع ${tot.w.toLocaleString('ar-EG')} · الشهر ${tot.m.toLocaleString('ar-EG')}</div>
+ <div style="display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px">${bars.map(b=>`<div style="flex:1;text-align:center;font-size:11px"><div style="font-size:11px">${b[1]||''}</div><div style="background:var(--g);border-radius:4px 4px 0 0;height:${Math.max(3,b[1]/mx*56)}px"></div><div style="color:var(--m)">${b[0]}</div></div>`).join('')}</div></div>`}
 function allDrugs(){const s=new Set();db.patients.forEach(p=>p.visits.forEach(v=>v.rx.forEach(r=>s.add(r.drug))));return[...s]}
 const _vf=visitForm0;
 function visitForm(pid,vid){_vf(pid,vid);const v=vid?pat(pid).visits.find(x=>x.id===vid):{};
@@ -254,7 +272,7 @@ function importCsv(el){const f=el.files[0];if(!f)return;const r=new FileReader()
 function exportDb(){db.lastBackup=new Date().toLocaleString('ar-EG');db.lastBackupTs=Date.now();save();dl('raaya-backup-'+today()+'.json',JSON.stringify(db),'application/json');render()}
 function setPin(){const p=prompt('اكتب رقماً سرياً من 4 أرقام أو أكثر (اتركه فارغاً لإلغاء القفل)');if(p===null)return;if(p&&!/^\d{4,}$/.test(p)){alert('أرقام فقط، 4 على الأقل');return}db.pin=p?btoa('rq'+p):'';save();render();alert(p?'تم تفعيل القفل':'تم إلغاء القفل')}
 let unlocked=!db.pin;
-function lockScreen(){$('#title').textContent='رعاية';$('#tabs').innerHTML='';$('#back').classList.add('hide');$('#view').innerHTML=`<div class="card" style="margin-top:60px;text-align:center"><h2>🔒 أدخل الرقم السري</h2><input id="pin" type="password" inputmode="numeric" style="text-align:center"><button class="btn" onclick="tryPin()">فتح</button></div>`}
+function lockScreen(){$('#title').textContent='عيادة الدكتور عاصم';$('#tabs').innerHTML='';$('#back').classList.add('hide');$('#view').innerHTML=`<div class="card" style="margin-top:60px;text-align:center"><h2>🔒 أدخل الرقم السري</h2><input id="pin" type="password" inputmode="numeric" style="text-align:center"><button class="btn" onclick="tryPin()">فتح</button></div>`}
 function tryPin(){if(btoa('rq'+val('pin'))===db.pin){unlocked=true;render()}else{alert('رقم خاطئ');$('#pin').value=''}}
 const _render=render;render=function(){if(!unlocked){lockScreen();return}_render()};
 function more(){const t=today(),m=t.slice(0,7);
@@ -272,7 +290,7 @@ function more(){const t=today(),m=t.slice(0,7);
  <div style="margin-top:10px"><button class="btn alt sm" onclick="document.getElementById('impc').click()">📥 استيراد مرضى من ملف CSV</button><input id="impc" type="file" accept=".csv,.txt" class="hide" onchange="importCsv(this)"><div class="sub">الأعمدة بالترتيب: الاسم، الجوال، العمر، الجنس، حساسية، أمراض مزمنة</div></div></div>
  <h2>الخصوصية</h2><div class="card"><button class="btn alt" onclick="setPin()">🔒 ${db.pin?'تغيير / إلغاء القفل':'تفعيل قفل برقم سري'}</button><div class="sub" style="margin-top:6px">قفل بسيط لفتح التطبيق فقط، لا يشفّر البيانات.</div></div>
  <div class="card"><button class="btn alt" onclick="demo()">تحميل بيانات تجريبية وهمية</button> <button class="btn red" onclick="wipe()">مسح كل البيانات</button></div>
- <div class="sub" style="text-align:center">رعاية · نسخة تجريبية 2 · ليست بديلاً عن نظام طبي معتمد</div>`}
+ <div class="sub" style="text-align:center">عيادة الدكتور عاصم · نسخة تجريبية 2 · ليست بديلاً عن نظام طبي معتمد</div>`}
 function saveClinic(){Object.assign(db.clinic,{name:val('c_n')||'العيادة',doctor:val('c_d'),spec:val('c_s'),phone:val('c_p'),address:val('c_a'),currency:val('c_c'),cc:val('c_k')||'20',tpl:val('c_t'),fuTpl:val('c_f')});save();render();alert('تم الحفظ')}
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
